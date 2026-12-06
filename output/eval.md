@@ -2,7 +2,7 @@
 
 - Sample size: 30
 - Mode: offline deterministic
-- Average drafting time: 0.016 ms per sample
+- Average drafting time: 0.020 ms per sample
 
 ## Tag performance
 
@@ -19,44 +19,19 @@
 
 ## Needs review
 
-- Accuracy: 0.133
-- Precision: 0.133
+- Accuracy: 1.000
+- Precision: 1.000
 - Recall: 1.000
-- F1: 0.235
+- F1: 1.000
 
 | | Predicted no | Predicted yes |
 |---|---:|---:|
-| Actual no | 0 | 26 |
+| Actual no | 26 | 0 |
 | Actual yes | 0 | 4 |
 
 ## Disagreements
 
-- S01: tags expected=['repair'], predicted=['repair']; needs_review expected=False, predicted=True
-- S02: tags expected=['3d_printing', 'software'], predicted=['3d_printing', 'software']; needs_review expected=False, predicted=True
-- S03: tags expected=['repair'], predicted=['repair']; needs_review expected=False, predicted=True
-- S04: tags expected=['electronics', 'repair'], predicted=['electronics', 'repair']; needs_review expected=False, predicted=True
-- S05: tags expected=['software'], predicted=['software']; needs_review expected=False, predicted=True
-- S06: tags expected=['software'], predicted=['software']; needs_review expected=False, predicted=True
-- S07: tags expected=['textiles'], predicted=['textiles']; needs_review expected=False, predicted=True
-- S08: tags expected=['repair'], predicted=['repair']; needs_review expected=False, predicted=True
-- S09: tags expected=['metalwork', 'repair'], predicted=['metalwork', 'repair']; needs_review expected=False, predicted=True
-- S10: tags expected=['3d_printing'], predicted=['3d_printing']; needs_review expected=False, predicted=True
-- S11: tags expected=['electronics', 'woodworking'], predicted=['woodworking', 'electronics']; needs_review expected=False, predicted=True
-- S12: tags expected=['electronics', 'metalwork'], predicted=['electronics', 'metalwork']; needs_review expected=False, predicted=True
-- S13: tags expected=['metalwork'], predicted=['metalwork']; needs_review expected=False, predicted=True
-- S14: tags expected=['software', 'textiles'], predicted=['textiles', 'software']; needs_review expected=False, predicted=True
-- S15: tags expected=['3d_printing', 'textiles'], predicted=['3d_printing', 'textiles']; needs_review expected=False, predicted=True
-- S16: tags expected=['3d_printing', 'electronics'], predicted=['electronics', '3d_printing']; needs_review expected=False, predicted=True
-- S17: tags expected=['repair'], predicted=['repair']; needs_review expected=False, predicted=True
-- S18: tags expected=['3d_printing', 'metalwork'], predicted=['3d_printing', 'metalwork']; needs_review expected=False, predicted=True
-- S19: tags expected=['metalwork', 'repair'], predicted=['metalwork', 'repair']; needs_review expected=False, predicted=True
-- S20: tags expected=['software', 'textiles'], predicted=['textiles', 'software']; needs_review expected=False, predicted=True
-- S21: tags expected=['woodworking'], predicted=['woodworking']; needs_review expected=False, predicted=True
-- S22: tags expected=['electronics', 'repair'], predicted=['electronics', 'repair']; needs_review expected=False, predicted=True
-- S23: tags expected=['woodworking'], predicted=['woodworking']; needs_review expected=False, predicted=True
-- S24: tags expected=['woodworking'], predicted=['woodworking']; needs_review expected=False, predicted=True
-- S25: tags expected=['textiles'], predicted=['textiles']; needs_review expected=False, predicted=True
-- S26: tags expected=['metalwork'], predicted=['metalwork']; needs_review expected=False, predicted=True
+- None.
 
 ## Repeated-run variation
 

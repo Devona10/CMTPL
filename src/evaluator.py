@@ -22,7 +22,7 @@ def evaluate(labelled_path: str | Path, output_path: str | Path, offline: bool =
     predictions: list[dict[str, Any]] = []
     elapsed: list[float] = []
     for row in rows:
-        app = {"application_id": row.get("sample_id", ""), "experience": row.get("experience", ""), "project_idea": row.get("project_idea", ""), "requested_areas": [], "applicant": {"name": "Labelled sample", "date_of_birth": "2000-01-01"}, "availability": {"timezone": "Asia/Kolkata", "windows": []}}
+        app = {"application_id": row.get("sample_id", ""), "experience": row.get("experience", ""), "project_idea": row.get("project_idea", ""), "requested_areas": [], "applicant": {"name": "Labelled sample", "date_of_birth": "2000-01-01"}, "availability": {"timezone": "Asia/Kolkata", "windows": [{"day": "Sat", "from": "10:00", "to": "11:00"}]}}
         before = time.perf_counter()
         pred = draft_application(app, offline=offline)
         elapsed.append(time.perf_counter() - before)
@@ -45,7 +45,7 @@ def evaluate(labelled_path: str | Path, output_path: str | Path, offline: bool =
     disagreements = [(r.get("sample_id"), r.get("expected_tags", []), p["tags"], actual[i], predicted[i]) for i, (r, p) in enumerate(zip(rows, predictions)) if sorted(r.get("expected_tags", [])) != sorted(p["tags"]) or actual[i] != predicted[i]]
     variation_checks = variation_changes = 0
     for row in rows:
-        app = {"application_id": row.get("sample_id", ""), "experience": row.get("experience", ""), "project_idea": row.get("project_idea", ""), "requested_areas": [], "applicant": {"date_of_birth": "2000-01-01"}, "availability": {"timezone": "Asia/Kolkata", "windows": []}}
+        app = {"application_id": row.get("sample_id", ""), "experience": row.get("experience", ""), "project_idea": row.get("project_idea", ""), "requested_areas": [], "applicant": {"date_of_birth": "2000-01-01"}, "availability": {"timezone": "Asia/Kolkata", "windows": [{"day": "Sat", "from": "10:00", "to": "11:00"}]}}
         runs = []
         for _ in range(max(1, repeat_runs)):
             draft = draft_application(app, offline=offline)
