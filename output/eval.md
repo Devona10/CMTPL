@@ -2,7 +2,7 @@
 
 - Sample size: 30
 - Mode: offline deterministic
-- Average drafting time: 0.020 ms per sample
+- Average drafting time: 0.016 ms per sample
 
 ## Tag performance
 
@@ -39,4 +39,4 @@
 
 ## Limitations
 
-The labelled set contains only 30 short examples. These metrics describe this sample and do not establish performance on other applicants, areas, languages, or uncommon edge cases. The offline keyword baseline was developed against the provided synthetic examples, so these scores are an in-sample check rather than an independent test. In offline mode repeated runs are expected to be identical; this does not measure hosted model variability.
+The labelled set contains only 30 short examples. These metrics describe this sample and do not establish performance on other applicants, areas, languages, or uncommon edge cases. The sample has no laser_cutting positives or predictions, so its zero precision/recall/F1 use a zero-when-undefined convention. The offline keyword baseline was developed against the provided synthetic examples, so these scores are an in-sample check rather than an independent test. In offline mode repeated runs are expected to be identical; this does not measure hosted model variability.
