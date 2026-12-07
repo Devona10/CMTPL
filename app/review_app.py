@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT))
 from src.decision_store import DECISIONS, export_decisions, history, latest_decisions, record_decision  # noqa: E402
 
 DATA_DIR = ROOT / "data"
-OUTPUT_DIR = ROOT / "output"
+OUTPUT_DIR = ROOT / "output_groq_retry"
 DB_PATH = ROOT / "database" / "decisions.sqlite3"
 
 
