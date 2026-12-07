@@ -6,12 +6,13 @@ import os
 import re
 import sys
 import time
+from pathlib import Path
 from typing import Any
 
 try:
     from dotenv import load_dotenv
 except ImportError:  # Offline use has no third-party dependency requirement.
-    def load_dotenv() -> None:
+    def load_dotenv(*args: Any, **kwargs: Any) -> None:
         return None
 
 MAX_ATTEMPTS = 5  # tries per draft when the server answers "try again later"
@@ -32,7 +33,10 @@ class LLMError(RuntimeError):
 
 def load_config() -> tuple[str, str, str]:
     """Read the three settings. The key may be empty for a local endpoint."""
-    load_dotenv()
+    # Anchor .env to the project rather than the process working directory so
+    # CLI calls from another directory resolve the same credentials.
+    env_file = Path(__file__).resolve().parents[1] / ".env"
+    load_dotenv(dotenv_path=env_file, override=False)
     base = os.getenv("LLM_BASE_URL", "").strip().rstrip("/")
     model = os.getenv("LLM_MODEL", "").strip()
     key = os.getenv("LLM_API_KEY", "").strip()
