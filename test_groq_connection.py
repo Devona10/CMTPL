@@ -1,19 +1,11 @@
 """One-request Groq Chat Completions smoke test (does not run the pipeline)."""
 from __future__ import annotations
+from __future__ import annotations
 
 import json
 import sys
 from pathlib import Path
 from typing import Any
-
-try:
-    import requests
-    from dotenv import load_dotenv
-except ImportError as exc:
-    print(f"Cannot run Groq check: missing dependency ({type(exc).__name__}). Install requirements.txt.")
-    raise SystemExit(2)
-
-from src.llm_client import LLMError, load_config, parse_json_object
 
 
 EXPECTED_BASE_URL = "https://api.groq.com/openai/v1"
@@ -49,6 +41,13 @@ def _safe_error_message(response: requests.Response) -> str:
 
 
 def main() -> int:
+    try:
+        import requests
+        from dotenv import load_dotenv
+        from src.llm_client import LLMError, load_config, parse_json_object
+    except ImportError as exc:
+        print(f"Cannot run Groq check: missing dependency ({type(exc).__name__}). Install requirements.txt.")
+        return 2
     try:
         # Use the same project-root .env loading path as the application client.
         root_env = Path(__file__).resolve().parent / ".env"

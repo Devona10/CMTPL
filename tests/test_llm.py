@@ -119,6 +119,9 @@ class ClientTests(unittest.TestCase):
     def setUp(self):
         llm_client._failures_in_a_row = 0
         llm_client._plain_payload = False
+        llm_client._breaker.state = "closed"
+        llm_client._breaker.failures = 0
+        llm_client._breaker.probe_active = False
         env = patch.dict("os.environ", {"LLM_BASE_URL": "http://model.test/v1", "LLM_MODEL": "some-model", "LLM_API_KEY": ""})
         env.start()
         self.addCleanup(env.stop)
@@ -126,18 +129,23 @@ class ClientTests(unittest.TestCase):
     def tearDown(self):
         llm_client._failures_in_a_row = 0
         llm_client._plain_payload = False
+        llm_client._breaker.state = "closed"
+        llm_client._breaker.failures = 0
+        llm_client._breaker.probe_active = False
 
     def test_waits_and_retries_when_rate_limited(self):
         replies = [FakeResponse(429, headers={"Retry-After": "7"}), FakeResponse(503), FakeResponse(200, "{}")]
         with patch("requests.post", side_effect=replies) as post, patch("src.llm_client.time.sleep") as sleep:
             self.assertEqual(chat_completion([]), ("{}", "some-model"))
         self.assertEqual(post.call_count, 3)
-        self.assertEqual([call.args[0] for call in sleep.call_args_list], [7.0, 8.0])
+        self.assertEqual(sleep.call_args_list[0].args[0], 7.0)
+        self.assertGreaterEqual(sleep.call_args_list[1].args[0], 0.0)
+        self.assertLessEqual(sleep.call_args_list[1].args[0], 2.0)
         self.assertEqual(post.call_args.args[0], "http://model.test/v1/chat/completions")
         self.assertNotIn("Authorization", post.call_args.kwargs["headers"])  # empty key: no header
 
     def test_drops_optional_settings_when_the_endpoint_rejects_them(self):
-        with patch("requests.post", side_effect=[FakeResponse(400, "unsupported"), FakeResponse(200, "{}")]) as post:
+        with patch("requests.post", side_effect=[FakeResponse(400, "unsupported response_format"), FakeResponse(200, "{}")]) as post:
             self.assertEqual(chat_completion([])[0], "{}")
         first, second = (call.kwargs["json"] for call in post.call_args_list)
         self.assertEqual(set(first), {"model", "messages", "temperature", "response_format"})

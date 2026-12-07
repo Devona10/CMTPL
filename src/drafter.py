@@ -266,7 +266,7 @@ def draft_application(app: dict[str, Any], offline: bool = False, as_of: date = 
         {"role": "user", "content": json.dumps(source, ensure_ascii=False)},
     ]
     try:
-        reply, model = chat_completion(messages)
+        reply, model = chat_completion(messages, application_id=str(app.get("application_id", "")))
         draft = clean_llm_draft(parse_json_object(reply), app, model, as_of)
         # Final check that what we are about to write has the required shape.
         return validate_draft(draft, str(app.get("application_id", "")), model, set(_requested_areas(app)))
