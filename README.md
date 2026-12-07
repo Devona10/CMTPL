@@ -36,13 +36,21 @@ Offline mode requires no endpoint and performs no network calls:
 python -m src.pipeline --input data --output output --offline
 ```
 
-Online mode reads environment settings and drafts with the configured model; any unusable model response falls back to a marked offline draft:
+Online mode reads the three environment settings and drafts with the configured model:
 
 ```powershell
 python -m src.pipeline --input data --output output
 ```
 
-The output directory receives `rejected.csv`, `superseded.csv`, `rule_checks.csv`, `drafts.jsonl`, and `eval.md`. Original input files are read only.
+In online mode the pipeline:
+
+- stops at once with exit status 2, writing nothing, if `LLM_BASE_URL` or `LLM_MODEL` is not set;
+- prints progress to stderr every 10 drafts, and a summary to stdout that counts drafts by `drafted_by`;
+- waits and retries when the endpoint answers "try again later" (HTTP 408, 429 or 5xx), honouring `Retry-After`;
+- stops calling the endpoint after 5 failed requests in a row, so an endpoint that is down costs seconds;
+- marks any draft the model could not write as `"drafted_by": "offline_fallback"`, flags it for review and gives the reason, then prints a warning with the count.
+
+The output directory receives `rejected.csv`, `superseded.csv`, `rule_checks.csv`, and `drafts.jsonl`. Original input files are read only. The evaluation report `eval.md` is written by the separate evaluation script below, so a pipeline run never overwrites it.
 
 ## Start the review dashboard
 
@@ -57,11 +65,12 @@ Staff can filter applications, review AI drafts and rule checks, record their ow
 ## Evaluation and tests
 
 ```powershell
-python -m src.evaluator
+python -m src.evaluator            # offline drafts, writes output/eval.md
+python -m src.evaluator --online   # drafts with the configured model
 python -m unittest discover -v
 ```
 
-To run the evaluation module directly with its defaults, use `python -c "from src.evaluator import evaluate; evaluate('data/labelled_sample.jsonl', 'output/eval.md', offline=True)"`.
+Use `--input` and `--output` to evaluate another labelled file or to keep two reports side by side, for example `python -m src.evaluator --online --output output/eval_local.md`. The tests never touch the network.
 
 ## Example outputs and limitations
 
