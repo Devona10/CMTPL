@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -12,6 +13,8 @@ from .drafter import draft_application
 from .evaluator import evaluate
 from .rule_engine import evaluate_application
 from .validator import validate_application
+
+APPLICATION_ID = re.compile(r'"application_id"\s*:\s*"([^"]*)"')
 
 
 def read_jsonl(path: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
@@ -25,7 +28,10 @@ def read_jsonl(path: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
             try:
                 record = json.loads(line)
             except json.JSONDecodeError as exc:
-                rejected.append({"line_number": line_number, "application_id": "", "reason": f"malformed JSON: {exc.msg}"})
+                # A cut-off line usually still starts with its ID, so staff can
+                # see which application was lost.
+                found = APPLICATION_ID.search(line)
+                rejected.append({"line_number": line_number, "application_id": found.group(1) if found else "", "reason": f"malformed JSON: {exc.msg}"})
                 continue
             application_id = record.get("application_id", "") if isinstance(record, dict) else ""
             errors = validate_application(record)

@@ -46,7 +46,9 @@ def _submitted_key(record: dict[str, Any], order: int) -> tuple[datetime, int]:
             when = when.replace(tzinfo=timezone.utc)
         else:
             when = when.astimezone(timezone.utc)
-    except (ValueError, TypeError):
+    except (AttributeError, ValueError, TypeError):
+        # A missing or unreadable date (null, a number, free text) sorts first,
+        # so it never replaces a submission that has a real date.
         when = datetime.min.replace(tzinfo=timezone.utc)
     return when, order
 

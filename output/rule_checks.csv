@@ -760,7 +760,7 @@ APP-86459,METAL,availability,pass,Availability overlaps an open slot by at least
 APP-14580,TEXT,area_open,pass,Area is open to new applicants
 APP-14580,TEXT,age,pass,Age 45 meets the minimum age 12; no guardian required
 APP-14580,TEXT,induction,fail,No valid IND-TEXT induction on record as of 2026-12-01
-APP-14580,TEXT,availability,unclear,No usable availability window could be interpreted
+APP-14580,TEXT,availability,pass,Availability overlaps an open slot by at least 60 minutes (Wed 21:00-00:00 Asia/Singapore)
 APP-24305,ELEC,area_open,pass,Area is open to new applicants
 APP-24305,ELEC,age,pass,Age 36 meets the minimum age 12; no guardian required
 APP-24305,ELEC,induction,fail,No valid IND-ELEC induction on record as of 2026-12-01

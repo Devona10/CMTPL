@@ -95,6 +95,25 @@ class ValidationTests(unittest.TestCase):
                 rows = list(csv.DictReader(f))
             self.assertTrue(all(r["result"] in {"pass", "fail", "unclear"} for r in rows))
 
+    def test_cut_off_line_keeps_its_application_id(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "a.jsonl"
+            p.write_text('{"application_id": "APP-1", "applicant": {"name": "Lee", "windows": [{\n', encoding="utf-8")
+            valid, rejected = read_jsonl(p)
+            self.assertEqual(valid, [])
+            self.assertEqual(rejected[0]["application_id"], "APP-1")
+            self.assertIn("malformed JSON", rejected[0]["reason"])
+
+    def test_unreadable_submitted_at_does_not_stop_the_run(self):
+        records = [
+            {"application_id": "DATED", "submitted_at": "2026-01-01T10:00:00+05:30", "applicant": {"name": "Sam Lee", "email": "sam@example.org"}, "_line_number": 1},
+            {"application_id": "NULL", "submitted_at": None, "applicant": {"name": "Sam Lee", "email": "sam@example.org"}, "_line_number": 2},
+            {"application_id": "NUMBER", "submitted_at": 20260101, "applicant": {"name": "Sam Lee", "email": "sam@example.org"}, "_line_number": 3},
+        ]
+        current, old = keep_latest(records)
+        self.assertEqual([r["application_id"] for r in current], ["DATED"])
+        self.assertEqual({r["application_id"] for r in old}, {"NULL", "NUMBER"})
+
 
 if __name__ == "__main__":
     unittest.main()
