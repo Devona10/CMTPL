@@ -2,7 +2,10 @@
 
 - Sample size: 30
 - Mode: offline deterministic
-- Average drafting time: 0.016 ms per sample
+- Actual model-generated predictions: 0
+- Model-generated predictions used for scoring: 0
+- Model-generated predictions used for repeated-run variation: 0
+- Average drafting time: 0.019 ms per sample
 
 ## Tag performance
 

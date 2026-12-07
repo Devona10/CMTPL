@@ -67,6 +67,7 @@ Staff can filter applications, review AI drafts and rule checks, record their ow
 ```powershell
 python -m src.evaluator            # offline drafts, writes output/eval.md
 python -m src.evaluator --online   # drafts with the configured model
+python -m src.evaluator --online --repeat-runs 5  # five variation drafts per sample
 python -m unittest discover -v
 ```
 
