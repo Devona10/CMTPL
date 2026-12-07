@@ -65,6 +65,6 @@ To run the evaluation module directly with its defaults, use `python -c "from sr
 
 ## Example outputs and limitations
 
-Every required output field follows the assignment PDF. The rule engine evaluates age and induction validity as of 1 December 2026. Unclear dates/zones stay unclear. Repeat applications are matched by exact normalized full name plus email, falling back to phone only when no email is supplied. Offline tag and review drafts are deterministic heuristics; see `DESIGN.md` for scope and limitations.
+Every required output field follows the assignment PDF. The rule engine evaluates age and induction validity on the `as_of` date in `areas.json` (1 December 2026 in the supplied data, which is also the fallback if the field is missing). An availability window whose end time is earlier than its start, such as 21:00 to 00:00, is read as running past midnight. Unclear dates/zones stay unclear. Repeat applications are matched by exact normalized full name plus email, falling back to phone only when no email is supplied. Offline tag and review drafts are deterministic heuristics; see `DESIGN.md` for scope and limitations.
 
 No LLM credentials were provided during development, so generated checked-in outputs are from offline mode. Configure an endpoint and rerun the online command to produce model drafts.
