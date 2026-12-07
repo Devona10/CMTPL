@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from .drafter import ALLOWED_TAGS, draft_application
+from .llm_client import LLMError, load_config
 
 
 def _scores(tp: int, fp: int, fn: int) -> tuple[float, float, float]:
@@ -69,6 +70,11 @@ def main() -> None:
     parser.add_argument("--output", default="output/eval.md")
     parser.add_argument("--online", action="store_true", help="Use the configured model endpoint")
     args = parser.parse_args()
+    if args.online:
+        try:
+            load_config()  # stop now, with a clear message, if no endpoint is set
+        except LLMError as exc:
+            parser.error(f"{exc}. Leave out --online to evaluate the offline drafts.")
     print(evaluate(args.input, args.output, offline=not args.online))
 
 

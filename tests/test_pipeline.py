@@ -76,7 +76,8 @@ class ValidationTests(unittest.TestCase):
         app = {"application_id": "A", "experience": "I solder small kits.", "project_idea": "LED lamp", "requested_areas": ["ELEC"], "applicant": {}, "availability": {}}
         with patch("src.drafter.chat_completion", side_effect=LLMError("timeout")):
             draft = draft_application(app, offline=False)
-        self.assertEqual(draft["drafted_by"], "offline")
+        # A draft the model failed to write must not look like a plain offline run.
+        self.assertEqual(draft["drafted_by"], "offline_fallback")
         self.assertTrue(draft["needs_review"])
         self.assertTrue(any("timeout" in s for s in draft["review_reasons"]))
 
@@ -86,7 +87,9 @@ class ValidationTests(unittest.TestCase):
             stats = run_pipeline(root / "data", d, offline=True)
             out = Path(d)
             self.assertEqual(stats["drafts"], stats["current"])
-            for name in ("rejected.csv", "superseded.csv", "rule_checks.csv", "drafts.jsonl", "eval.md"):
+            self.assertEqual(stats["as_of"], "2026-12-01")
+            self.assertEqual(stats["drafted_by"], {"offline": stats["drafts"]})
+            for name in ("rejected.csv", "superseded.csv", "rule_checks.csv", "drafts.jsonl"):
                 self.assertTrue((out / name).exists())
             drafts = [json.loads(line) for line in (out / "drafts.jsonl").read_text(encoding="utf-8").splitlines()]
             self.assertEqual(len(drafts), stats["current"])
@@ -113,6 +116,13 @@ class ValidationTests(unittest.TestCase):
         current, old = keep_latest(records)
         self.assertEqual([r["application_id"] for r in current], ["DATED"])
         self.assertEqual({r["application_id"] for r in old}, {"NULL", "NUMBER"})
+
+    def test_online_run_without_an_endpoint_stops_before_writing(self):
+        with tempfile.TemporaryDirectory() as d, patch.dict("os.environ", {"LLM_BASE_URL": "", "LLM_MODEL": ""}):
+            out = Path(d) / "out"
+            with self.assertRaises(LLMError):
+                run_pipeline(Path(__file__).resolve().parents[1] / "data", out, offline=False)
+            self.assertFalse(out.exists())
 
 
 if __name__ == "__main__":
