@@ -1,18 +1,31 @@
 # AI drafts, a person decides
 
-A local review tool for the fictional Brasswork Makerspace take-home task. Python validates submissions and checks the stated rules. AI can draft a briefing, while a staff member makes every applicant decision.
+A local review tool for the fictional Brasswork Makerspace. Python validates applications and evaluates makerspace rules; an OpenAI-compatible model drafts a briefing note; staff make every applicant decision.
+
+## Verified Groq run
+
+The configured provider is Groq's OpenAI-compatible Chat Completions API:
+
+- Base URL: `https://api.groq.com/openai/v1`
+- Model: `openai/gpt-oss-20b`
+- Application pipeline: 205 drafts, all 205 marked `drafted_by: "llm"`; no offline fallbacks.
+- Online evaluation: 30 labelled examples; 120 model-generated predictions (30 scoring predictions and 90 repeated-run predictions). The generated report is [output_groq_retry/eval.md](output_groq_retry/eval.md).
+
+The evaluation is a small-sample result, not proof of real-world accuracy. In particular, needs-review accuracy of 1.000 on 30 examples must not be interpreted as proven real-world performance. The evaluation run received Groq HTTP 429 responses and completed after honoring `Retry-After` and retrying.
 
 ## Architecture
 
-- `src/validator.py`, `deduplicator.py`, and `rule_engine.py`: structural checks, conservative repeat-submission handling, and deterministic rules.
-- `src/drafter.py` and `llm_client.py`: structured LLM drafting plus a deterministic offline fallback.
-- `src/evaluator.py`: executable metrics for the labelled sample.
-- `src/decision_store.py`: SQLite history and CSV export.
-- `app/review_app.py`: Streamlit staff dashboard.
+- `src/validator.py`, `deduplicator.py`, and `rule_engine.py`: input checks, conservative repeat-submission handling, and deterministic business rules.
+- `src/drafter.py` and `llm_client.py`: constrained AI drafting, JSON validation, offline drafts, and clearly marked online fallbacks.
+- `src/pipeline.py`: CLI pipeline, checkpoints, resume, and output generation.
+- `src/evaluator.py`: executable labelled-sample metrics and repeated-run variation.
+- `src/decision_store.py` and `app/review_app.py`: SQLite decision history, CSV export, and Streamlit staff dashboard.
 
-## Prerequisites and install
+Rule checks never go to the model. AI drafts are advisory; only staff choose an outcome. See [DESIGN.md](DESIGN.md) for data boundaries and limitations.
 
-Python 3.11 or newer is required. From the repository root:
+## Install
+
+Python 3.11 or newer is required. From the repository root, in PowerShell:
 
 ```powershell
 python -m venv .venv
@@ -20,61 +33,82 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-The `tzdata` dependency supplies the IANA timezone database on platforms that do not include it.
+`tzdata` supplies the IANA time-zone database on platforms that do not bundle one.
 
-## Environment configuration
+## Configure the model
 
-Copy `.env.example` to `.env` and set `LLM_BASE_URL`, `LLM_MODEL`, and `LLM_API_KEY` for your OpenAI-compatible Chat Completions endpoint. The API key may be left blank for a local endpoint without authentication. Never commit `.env`.
+Copy `.env.example` to `.env` and set:
 
-The client expects `LLM_BASE_URL` to be either the API root (for example, `http://localhost:11434/v1`) or the full `/chat/completions` URL.
+```dotenv
+LLM_BASE_URL=https://api.groq.com/openai/v1
+LLM_MODEL=openai/gpt-oss-20b
+LLM_API_KEY=your_groq_api_key
+```
 
-## Run the pipeline
+Keep `.env` private and never commit credentials. The client loads this project-root file even when run from another working directory. Reliability settings (timeouts, attempts, retry bounds, breaker threshold/cooldown, and optional pacing) are also listed in `.env.example`. Defaults are 20 seconds to connect, 120 seconds to read, five attempts, and zero inter-request delay.
 
-Offline mode requires no endpoint and performs no network calls:
+## Run the application pipeline
+
+Offline mode does not make network calls or require credentials:
 
 ```powershell
 python -m src.pipeline --input data --output output --offline
 ```
 
-Online mode reads the three environment settings and drafts with the configured model:
+Online mode uses the configured Groq model:
 
 ```powershell
-python -m src.pipeline --input data --output output
+python -m src.pipeline --input data --output output_groq
 ```
 
-In online mode the pipeline:
+The pipeline writes `rejected.csv`, `superseded.csv`, `rule_checks.csv`, `drafts.jsonl`, plus a private checkpoint manifest. Online drafts that cannot be obtained or validated are labeled `offline_fallback`; they are never counted as LLM drafts. Outputs are processed sequentially. Non-empty output directories are protected from accidental replacement; choose a new output directory or explicitly use `--overwrite` when replacement is intended.
 
-- stops at once with exit status 2, writing nothing, if `LLM_BASE_URL` or `LLM_MODEL` is not set;
-- prints progress to stderr every 10 drafts, and a summary to stdout that counts drafts by `drafted_by`;
-- waits and retries when the endpoint answers "try again later" (HTTP 408, 429 or 5xx), honouring `Retry-After`;
-- stops calling the endpoint after 5 failed requests in a row, so an endpoint that is down costs seconds;
-- marks any draft the model could not write as `"drafted_by": "offline_fallback"`, flags it for review and gives the reason, then prints a warning with the count.
+### Resume or retry only fallbacks
 
-The output directory receives `rejected.csv`, `superseded.csv`, `rule_checks.csv`, and `drafts.jsonl`. Original input files are read only. The evaluation report `eval.md` is written by the separate evaluation script below, so a pipeline run never overwrites it.
+Resume a partial run and reuse only successful LLM drafts whose saved input and drafting fingerprints still match:
 
-## Start the review dashboard
+```powershell
+python -m src.pipeline --input data --output output_resumed --resume-from output_partial
+```
 
-Run the offline pipeline first so the dashboard has current drafts and checks:
+The completed Groq run can be used to retry only its fallback drafts in a separate destination:
+
+```powershell
+python -m src.pipeline --input data --output output_groq_retry --resume-from output_groq --retry-fallbacks
+```
+
+This operation preserves successful LLM drafts and requests new drafts only for records marked `offline_fallback`. It does not replace `output_groq`. The destination must be distinct from the source.
+
+## Start the staff dashboard
+
+After generating pipeline outputs, start the local dashboard:
 
 ```powershell
 streamlit run app/review_app.py
 ```
 
-Staff can filter applications, review AI drafts and rule checks, record their own decision, inspect history, and export every recorded decision as `decisions.csv`.
+Staff can search/filter applications, inspect rule checks and the labeled AI-generated draft, record a decision, view append-only decision history, and export decisions as CSV. The AI never records or selects a staff decision.
 
-## Evaluation and tests
+## Evaluate drafts
+
+Run deterministic offline evaluation:
 
 ```powershell
-python -m src.evaluator            # offline drafts, writes output/eval.md
-python -m src.evaluator --online   # drafts with the configured model
-python -m src.evaluator --online --repeat-runs 5  # five variation drafts per sample
+python -m src.evaluator --input data/labelled_sample.jsonl --output output/eval_offline.md
+```
+
+Run the online Groq evaluation (this independently drafts from the 30 labelled examples; it does not score the 205 application drafts):
+
+```powershell
+python -m src.evaluator --input data/labelled_sample.jsonl --output output_groq_retry/eval.md --online --repeat-runs 3
+```
+
+That command makes one LLM scoring draft and three repeated-run drafts per labelled example: 120 successful model predictions total. Transient retries can add HTTP requests. Evaluation stops without writing a report if a scoring or repeated-run prediction is offline or `offline_fallback`. Metrics, disagreements, timing, and variation are calculated by code; do not edit calculated values by hand. The final supplied report is preserved at `output_groq_retry/eval.md`.
+
+## Tests
+
+```powershell
 python -m unittest discover -v
 ```
 
-Use `--input` and `--output` to evaluate another labelled file or to keep two reports side by side, for example `python -m src.evaluator --online --output output/eval_local.md`. The tests never touch the network.
-
-## Example outputs and limitations
-
-Every required output field follows the assignment PDF. The rule engine evaluates age and induction validity on the `as_of` date in `areas.json` (1 December 2026 in the supplied data, which is also the fallback if the field is missing). An availability window whose end time is earlier than its start, such as 21:00 to 00:00, is read as running past midnight. Unclear dates/zones stay unclear. Repeat applications are matched by exact normalized full name plus email, falling back to phone only when no email is supplied. Offline tag and review drafts are deterministic heuristics; see `DESIGN.md` for scope and limitations.
-
-No LLM credentials were provided during development, so generated checked-in outputs are from offline mode. Configure an endpoint and rerun the online command to produce model drafts.
+The test suite mocks HTTP calls and does not contact Groq.

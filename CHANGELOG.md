@@ -1,31 +1,28 @@
 # Changelog
 
-## Unreleased
+## 2026-12-07 — Groq integration and final evaluation
 
-### Fixed
+### Added and changed
 
-- Availability: a window that runs past midnight (for example 21:00 to 00:00) was skipped, which gave `unclear` instead of `pass` for APP-14580 in the textiles studio. `24:00`, single-digit hours and full day names are now read too.
-- Rule checks used a hardcoded 1 December 2026. They now use `as_of` from `areas.json`, and the week used to compare weekly windows is the week containing that date.
-- An area listed twice in one application produced two sets of rule rows.
-- A cut-off line lost its ID in `rejected.csv`; the ID is now recovered when the line still contains it.
-- A `submitted_at` that was null or not text stopped the whole run. Malformed `availability` could do the same.
-- Online mode with no endpoint configured wrote 205 offline drafts and exited 0 without a warning. It now exits with status 2 before writing anything.
+- Configured the OpenAI-compatible Groq endpoint `https://api.groq.com/openai/v1` with model `openai/gpt-oss-20b` through the root `.env`; credentials remain outside source control.
+- Added configurable connect/read timeouts, bounded retries for transient transport and retryable HTTP errors, exponential backoff with jitter, and numeric/HTTP-date `Retry-After` handling.
+- Replaced the permanent failure cutoff with a recoverable circuit breaker: threshold, cooldown, one half-open probe, close on success, and reopen on failure. Sequential processing remains the default; request pacing defaults to zero.
+- Added atomic per-application checkpoints, input/configuration fingerprints, safe resume, and `--retry-fallbacks`. Retry-only runs preserve prior successes, retry only drafts labeled `offline_fallback`, and require a separate destination from the source.
+- Completed the 205-application Groq retry run: **205 LLM drafts, zero offline fallbacks**.
+- Ran the online evaluator against the 30 labelled examples. It independently generated 30 scoring predictions plus 90 repeated-run predictions (120 total) and wrote the executable report to `output_groq_retry/eval.md`.
 
-### Changed
+### Measured evaluation results
 
-- Model replies are repaired instead of rejected: text around the JSON, an extra key, a tag outside the list, an area that was not requested or a quote that is not in the application no longer discards the whole draft.
-- A draft the model could not write is marked `"drafted_by": "offline_fallback"` and not `"offline"`.
-- Reasons for review found by code are added to model drafts as well as offline ones.
-- The model is sent the requested areas and the two free-text fields, each cut to 1,500 characters. The application ID is no longer sent.
-- The client retries HTTP 408, 429 and 5xx with a wait, honours `Retry-After`, drops `temperature` and JSON mode if the endpoint rejects them, and stops calling an endpoint after 5 failed requests in a row.
-- Online runs print progress to stderr, and the summary counts drafts by `drafted_by` and shows the `as_of` date.
-- The pipeline no longer writes `eval.md`; only `python -m src.evaluator` does. An online pipeline run now makes one request per application.
-- Offline evidence quotes are capped at 200 characters; one draft line was 50 KB.
+- Needs-review accuracy, precision, recall, and F1: **1.000** each on the 30-example labelled set. This is a small-sample result and must not be interpreted as proven real-world accuracy.
+- Repeated-run variation: **19/60 changed comparisons (0.317)**.
+- Average drafting time: **2526.917 ms per scoring sample**.
+- Tag F1: 3D printing **0.909**; electronics **0.923**; laser cutting **0**; metalwork **0.909**; repair **0.900**; software **1.000**; textiles **1.000**; woodworking **1.000**.
+- Groq returned HTTP 429 responses during online evaluation; the client honored `Retry-After` and completed within the bounded retry policy.
 
-### Added
+## Earlier implementation
 
-- Added validated JSONL ingestion, rejected-record reporting, conservative latest-submission replacement, and required CSV/JSONL output formats.
-- Added deterministic rules for area status, age and guardian requirements, 12-month inductions, and timezone-aware availability.
-- Added offline drafting and OpenAI-compatible structured LLM drafting with validation and fallback.
-- Added labelled-sample evaluation, SQLite staff decision history, CSV export, and Streamlit dashboard.
-- Added tests, setup/run documentation, design notes, and AI development log.
+- Added validated JSONL ingestion, rejected-record reporting, conservative latest-submission replacement, required pipeline outputs, deterministic rules, offline drafting, structured LLM drafting, and explicitly labeled offline fallbacks.
+- Added a Streamlit staff dashboard, SQLite decision history, CSV export, labelled-sample evaluation, and automated tests.
+- Added timezone-aware weekly availability checks, calendar-based induction expiry, guardian requirements, and as-of-date handling from `areas.json`.
+- Added code validation of model tags, requested-area suggestions, evidence quotes, structured responses, and human-review flags.
+- Added project installation, operation, architecture, AI-use, limitation, and change documentation.
